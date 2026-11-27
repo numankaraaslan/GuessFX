@@ -1,0 +1,204 @@
+name: Build & Release
+
+# Push a version tag (e.g.  git tag v1.0.0 && git push origin v1.0.0) and this
+# builds portable, no-install apps on real Windows, macOS and Linux machines
+# (free for public repos) and attaches them to a GitHub Release.
+#
+# Everything is an "app-image": a self-contained folder you unzip and run.
+# No installers -> no admin prompts, no WiX, no "did it install correctly?" nags.
+#
+# The jar is built separately on each OS, so each one picks up its own JavaFX
+# natives. The Java runtime is bundled, so players don't need Java installed.
+#
+# The app icon comes from two files: the PNG in the resources (also the window
+# icon in the game) is converted to .icns on macOS and used as is on Linux, and
+# the .ico in packaging/ is used on Windows. If one of them is missing, that
+# app is built with the default Java icon.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash      # one shell on all OSes keeps the script identical
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    strategy:
+      fail-fast: false           # if one target fails, the others still finish
+      matrix:
+        include:
+          - os: windows-latest   # Windows
+            label: windows-x64
+          - os: macos-latest     # Mac, Apple Silicon (M1/M2/M3+)
+            label: macos-arm64
+          - os: ubuntu-latest    # Linux
+            label: linux-x64
+    runs-on: ${{ matrix.os }}
+    env:
+      LABEL: ${{ matrix.label }}
+      ICON_PNG: src/main/resources/com/numankaraaslan/guess/images/guessfx-icon.png
+      ICON_ICO: packaging/guessfx-icon.ico
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Determine version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"    # v1.0.0 -> 1.0.0
+          else
+            VERSION="$(mvn -q -B help:evaluate -Dexpression=project.version -DforceStdout)"   # manual test runs
+          fi
+          # jpackage only takes plain numbers (1.2.3), so a tag like v1.2.0-beta1 keeps
+          # its suffix in the file names but not in the app metadata.
+          APP_VERSION="${VERSION%%-*}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "Building GuessFX $VERSION for $LABEL"
+
+      - name: Build shaded JAR
+        run: mvn -B clean package -DskipTests
+
+      - name: Stage jar for jpackage
+        run: |
+          mkdir -p staging app dist
+          cp target/GuessFX.jar staging/
+
+      # ---- Pick (or make) the icon format each OS wants; the default icon if a file is missing ----
+      - name: Prepare icon (Windows -> .ico)
+        if: runner.os == 'Windows'
+        run: |
+          if [ -f "$ICON_ICO" ]; then
+            echo "ICON=$ICON_ICO" >> "$GITHUB_ENV"
+          else
+            echo "No $ICON_ICO: the app gets the default icon."
+          fi
+
+      - name: Prepare icon (macOS -> .icns)
+        if: runner.os == 'macOS'
+        run: |
+          if [ ! -f "$ICON_PNG" ]; then
+            echo "No $ICON_PNG: the app gets the default icon."
+            exit 0
+          fi
+          SET="guessfx.iconset"
+          mkdir -p "$SET"
+          sips -s format png -z 16 16   "$ICON_PNG" --out "$SET/icon_16x16.png"
+          sips -s format png -z 32 32   "$ICON_PNG" --out "$SET/icon_16x16@2x.png"
+          sips -s format png -z 32 32   "$ICON_PNG" --out "$SET/icon_32x32.png"
+          sips -s format png -z 64 64   "$ICON_PNG" --out "$SET/icon_32x32@2x.png"
+          sips -s format png -z 128 128 "$ICON_PNG" --out "$SET/icon_128x128.png"
+          sips -s format png -z 256 256 "$ICON_PNG" --out "$SET/icon_128x128@2x.png"
+          sips -s format png -z 256 256 "$ICON_PNG" --out "$SET/icon_256x256.png"
+          sips -s format png -z 512 512 "$ICON_PNG" --out "$SET/icon_256x256@2x.png"
+          sips -s format png -z 512 512 "$ICON_PNG" --out "$SET/icon_512x512.png"
+          iconutil -c icns "$SET" -o guessfx-icon.icns
+          echo "ICON=guessfx-icon.icns" >> "$GITHUB_ENV"
+
+      - name: Prepare icon (Linux -> .png)
+        if: runner.os == 'Linux'
+        run: |
+          if [ -f "$ICON_PNG" ]; then
+            echo "ICON=$ICON_PNG" >> "$GITHUB_ENV"
+          else
+            echo "No $ICON_PNG: the app gets the default icon."
+          fi
+
+      # On the Linux runner JAVA_HOME is a symlink, and jpackage would copy only the link: the game then looks for
+      # Java at the runner's path and can't start anywhere else. pwd -P gives the real folder, on every OS.
+      - name: Build app-image (portable, no installer)
+        run: |
+          RUNTIME="$(cd "$JAVA_HOME" && pwd -P)"
+          echo "Bundling the Java runtime from $RUNTIME (JAVA_HOME is $JAVA_HOME)"
+          ICON_OPTION=""
+          if [ -n "${ICON:-}" ]; then
+            ICON_OPTION="--icon $ICON"
+          fi
+          jpackage \
+            --type app-image \
+            --name GuessFX \
+            --app-version "$APP_VERSION" \
+            --vendor "Numan Karaaslan" \
+            --description "GuessFX - a color code-breaking puzzle" \
+            --input staging \
+            --main-jar GuessFX.jar \
+            --main-class com.numankaraaslan.guess.Main \
+            --runtime-image "$RUNTIME" \
+            --java-options "--enable-native-access=ALL-UNNAMED" \
+            --dest app \
+            $ICON_OPTION
+
+      # ---- Wrap the app-image into a single download, one per OS ----
+      # Windows -> app/GuessFX/ (folder with GuessFX.exe)   -> .zip
+      # macOS   -> app/GuessFX.app (bundle)                 -> .zip (ditto keeps symlinks)
+      # Linux   -> app/GuessFX/ (folder with bin/GuessFX)   -> .tar.gz
+      - name: Zip app (Windows)
+        if: runner.os == 'Windows'
+        run: powershell -Command "Compress-Archive -Path 'app/GuessFX' -DestinationPath 'dist/GuessFX-$VERSION-$LABEL.zip' -Force"
+
+      - name: Zip app (macOS)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent "app/GuessFX.app" "dist/GuessFX-$VERSION-$LABEL.zip"
+
+      - name: Tar app (Linux)
+        if: runner.os == 'Linux'
+        run: tar -czf "dist/GuessFX-$VERSION-$LABEL.tar.gz" -C app GuessFX
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: guessfx-${{ matrix.label }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')   # only publish on a real tag push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed so this job can create the Release + upload files
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create / update the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          prerelease: ${{ contains(github.ref_name, '-') }}   # v1.2.0-beta1 -> pre-release
+
+      # Only the newest version is kept: once it's published, every older release
+      # (and its downloads) is deleted. The git tags stay. A pre-release deletes
+      # nothing, so the current stable release stays up next to it.
+      - name: Delete older releases
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | while read -r tag; do
+            if [ "$tag" != "$GITHUB_REF_NAME" ]; then
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+            fi
+          done

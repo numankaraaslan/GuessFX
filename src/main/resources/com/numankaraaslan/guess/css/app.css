@@ -1,0 +1,282 @@
+/*
+ * GuessFX base styles: the colors of both themes, text, buttons, check boxes, scroll bars, tooltips, the spot menu and
+ * overlays. The pieces of the game (board, pegs, clues, panels, menu) are in game.css.
+ *
+ * Every color is a looked-up color defined on .root (light theme) and again on .root.theme-dark (dark mode, switched
+ * by GameScreen). Use them everywhere (-c-text, -c-accent...) and add new ones to both blocks. The tooltips and the
+ * spot menu are the exception: they are windows of their own, so they have plain colors.
+ * Sizes are pixels of the 1920 x 1080 canvas, which FitPane scales to the window. Text is big on purpose: keep the
+ * body text at 24px and nothing below 18px.
+ */
+
+.root {
+    -c-bg: #e3e7ec;
+    -c-panel: #f8f9fb;
+    -c-panel-border: #cfd5dd;
+    -c-separator: #d7dce3;
+    -c-text: #1b2531;
+    -c-text-dim: #546170;
+    -c-accent: #3456d1;
+    -c-accent-hover: #2945b0;
+    -c-accent-text: #ffffff;
+    -c-control: #ffffff;
+    -c-control-hover: #eef2fb;
+    -c-control-pressed: #dfe6f8;
+    -c-control-border: #b5bfcb;
+    -c-hole: #c9cfd7;
+    -c-hole-edge: #b1b9c3;
+    -c-hidden: #5b6779;
+    -c-row-active: #e3e9fb;
+    -c-row-won: #dbf2e2;
+    -c-good: #2a9a49;
+    -c-warn: #f1bf1a;
+    -c-miss: #9da7b3;
+    -c-pending: #cdd3db;
+    -c-danger: #cf3b3b;
+    -c-veil: rgba(26, 32, 40, 0.55);
+    -c-track: rgba(0, 0, 0, 0.06);
+    -c-thumb: #b3bcc7;
+
+    -fx-font-size: 24px;
+    -fx-text-background-color: -c-text;
+    -fx-accent: -c-accent;
+    -fx-focus-color: -c-accent;
+    -fx-faint-focus-color: transparent;
+}
+
+.root.theme-dark {
+    -c-bg: #1a1d21;
+    -c-panel: #24292f;
+    -c-panel-border: #3a414a;
+    -c-separator: #39404a;
+    -c-text: #e8ebef;
+    -c-text-dim: #a5afbb;
+    -c-accent: #7393f7;
+    -c-accent-hover: #8ca7f9;
+    -c-accent-text: #0f1520;
+    -c-control: #2f353d;
+    -c-control-hover: #39404a;
+    -c-control-pressed: #2c3a5c;
+    -c-control-border: #4d5661;
+    -c-hole: #4a525c;
+    -c-hole-edge: #66707c;
+    -c-hidden: #5f6b7a;
+    -c-row-active: #2a3553;
+    -c-row-won: #203f2b;
+    -c-good: #3cb460;
+    -c-warn: #f2c330;
+    -c-miss: #6e7884;
+    -c-pending: #434a54;
+    -c-danger: #f26d6d;
+    -c-veil: rgba(0, 0, 0, 0.6);
+    -c-track: rgba(255, 255, 255, 0.05);
+    -c-thumb: #5a636f;
+
+    -fx-base: #2f353d;
+    -fx-background: #1a1d21;
+    -fx-control-inner-background: #24292f;
+}
+
+/* the window around the scaled canvas, and the canvas itself */
+.fit-pane, .screen {
+    -fx-background-color: -c-bg;
+}
+
+.separator-line {
+    -fx-background-color: -c-separator;
+    -fx-min-height: 2;
+    -fx-pref-height: 2;
+    -fx-max-height: 2;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.btn {
+    -fx-background-color: -c-control-border, -c-control;
+    -fx-background-insets: 0, 1.5;
+    -fx-background-radius: 12, 10.5;
+    -fx-text-fill: -c-text;
+    -fx-font-size: 26px;
+    -fx-padding: 12 28 12 28;
+    -fx-cursor: hand;
+}
+
+.btn:hover {
+    -fx-background-color: -c-accent, -c-control-hover;
+}
+
+.btn:pressed {
+    -fx-background-color: -c-accent, -c-control-pressed;
+}
+
+.btn-primary {
+    -fx-background-color: -c-accent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12;
+    -fx-text-fill: -c-accent-text;
+    -fx-font-weight: bold;
+}
+
+.btn-primary:hover {
+    -fx-background-color: -c-accent-hover;
+}
+
+.btn-primary:pressed {
+    -fx-background-color: -c-accent;
+}
+
+.btn:disabled {
+    -fx-opacity: 0.4;
+}
+
+/* ---------------------------------------------------------------- check boxes */
+
+.check-box {
+    -fx-font-size: 26px;
+    -fx-cursor: hand;
+}
+
+.check-box > .box {
+    -fx-background-color: -c-control-border, -c-control;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 7, 5;
+}
+
+.check-box:hover > .box {
+    -fx-background-color: -c-accent, -c-control-hover;
+}
+
+.check-box:selected > .box {
+    -fx-background-color: -c-accent, -c-accent;
+}
+
+.check-box > .box > .mark {
+    -fx-background-color: transparent;
+}
+
+.check-box:selected > .box > .mark {
+    -fx-background-color: -c-accent-text;
+}
+
+/* ---------------------------------------------------------------- scroll panes and bars */
+
+.scroll-pane, .scroll-pane:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.scroll-pane > .viewport, .scroll-pane > .corner {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 16;
+    -fx-padding: 3;
+}
+
+.scroll-bar:vertical > .track {
+    -fx-background-color: -c-track;
+    -fx-background-radius: 6;
+}
+
+.scroll-bar:vertical > .thumb {
+    -fx-background-color: -c-thumb;
+    -fx-background-radius: 6;
+}
+
+.scroll-bar:vertical > .thumb:hover, .scroll-bar:vertical > .thumb:pressed {
+    -fx-background-color: -c-accent;
+}
+
+.scroll-bar > .increment-button, .scroll-bar > .decrement-button,
+.scroll-bar > .increment-button > .increment-arrow, .scroll-bar > .decrement-button > .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+/* ---------------------------------------------------------------- tooltips (own windows: plain colors, not scaled) */
+
+.tooltip {
+    -fx-background-color: #28303a;
+    -fx-background-radius: 8;
+    -fx-text-fill: #f3f5f7;
+    -fx-font-size: 20px;
+    -fx-padding: 8 12 8 12;
+}
+
+/* ---------------------------------------------------------------- the spot menu (own window: plain colors, not scaled) */
+
+/* light colors; GameScreen adds menu-dark in dark mode */
+.context-menu {
+    -fx-background-color: #b5bfcb, #ffffff;
+    -fx-background-insets: 0, 1.5;
+    -fx-background-radius: 10, 8.5;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 16, 0.1, 0, 4);
+}
+
+.context-menu .menu-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 8 40 8 16;
+}
+
+.context-menu .menu-item > .label {
+    -fx-font-size: 22px;
+    -fx-text-fill: #1b2531;
+}
+
+.context-menu .menu-item:focused {
+    -fx-background-color: #3456d1;
+}
+
+.context-menu .menu-item:focused > .label {
+    -fx-text-fill: #ffffff;
+}
+
+.context-menu .menu-item:disabled {
+    -fx-opacity: 0.45;
+}
+
+.context-menu.menu-dark {
+    -fx-background-color: #4d5661, #2f353d;
+}
+
+.context-menu.menu-dark .menu-item > .label {
+    -fx-text-fill: #e8ebef;
+}
+
+.context-menu.menu-dark .menu-item:focused {
+    -fx-background-color: #7393f7;
+}
+
+.context-menu.menu-dark .menu-item:focused > .label {
+    -fx-text-fill: #0f1520;
+}
+
+/* ---------------------------------------------------------------- overlays */
+
+.veil {
+    -fx-background-color: -c-veil;
+}
+
+.dialog {
+    -fx-background-color: -c-panel;
+    -fx-background-radius: 22;
+    -fx-border-color: -c-panel-border;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 22;
+    -fx-padding: 30 46 30 46;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 40, 0.1, 0, 10);
+}
+
+.dialog-title {
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+}
+
+.dialog-text {
+    -fx-font-size: 26px;
+}

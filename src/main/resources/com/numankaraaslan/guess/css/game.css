@@ -1,0 +1,423 @@
+/*
+ * The pieces of the game: side columns and cards, the palette, the board with its rows, pegs and clues, the menu and
+ * How to play. Colors come from the looked-up colors in app.css, except the peg colors, which stay the same in both
+ * themes. Sizes the layout computes with (peg radius, row height, column widths) are constants in the Java classes.
+ */
+
+/* ---------------------------------------------------------------- side columns and cards */
+
+.app-title {
+    -fx-font-size: 48px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -c-accent;
+}
+
+.section-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.card {
+    -fx-background-color: -c-panel;
+    -fx-background-radius: 16;
+    -fx-border-color: -c-panel-border;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 16;
+    -fx-padding: 18 22 20 22;
+}
+
+.card-title {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+}
+
+.card-text {
+    -fx-font-size: 23px;
+}
+
+.guess-button {
+    -fx-font-size: 32px;
+    -fx-padding: 16 28 16 28;
+}
+
+/* buttons with an icon: Solve has the green check of the clues, the cheats have a light bulb */
+.icon-button {
+    -fx-graphic-text-gap: 12;
+}
+
+.bulb-glass {
+    -fx-fill: -c-warn;
+    -fx-stroke: -c-text;
+    -fx-stroke-width: 1.5;
+    -fx-stroke-line-join: round;
+}
+
+.bulb-base {
+    -fx-fill: -c-text-dim;
+}
+
+/* ---------------------------------------------------------------- status card */
+
+.status-title {
+    -fx-font-size: 33px;
+    -fx-font-weight: bold;
+}
+
+.status-good {
+    -fx-text-fill: -c-good;
+}
+
+.status-bad {
+    -fx-text-fill: -c-danger;
+}
+
+.status-detail {
+    -fx-font-size: 23px;
+    -fx-text-fill: -c-text-dim;
+}
+
+/* ---------------------------------------------------------------- palette */
+
+.palette-item {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-padding: 5 10 5 8;
+    -fx-font-size: 23px;
+    -fx-text-fill: -c-text;
+    -fx-graphic-text-gap: 12;
+    -fx-cursor: hand;
+}
+
+.palette-item:hover {
+    -fx-background-color: -c-control-hover;
+}
+
+.palette-item:pressed {
+    -fx-background-color: -c-control-pressed;
+}
+
+.palette-item:disabled {
+    -fx-opacity: 0.45;
+}
+
+/* a color the cheat crossed out: struck through, and it does nothing any more */
+.palette-item:crossed {
+    -fx-text-fill: -c-text-dim;
+    -fx-cursor: default;
+}
+
+.palette-item:crossed:hover, .palette-item:crossed:pressed {
+    -fx-background-color: transparent;
+}
+
+.palette-item:crossed > .text {
+    -fx-strikethrough: true;
+}
+
+.palette-item:crossed .peg {
+    -fx-opacity: 0.35;
+}
+
+/* the stroke through a crossed-out swatch */
+.palette-cross {
+    -fx-stroke: -c-text;
+    -fx-stroke-width: 4;
+    -fx-stroke-line-cap: round;
+    visibility: hidden;
+}
+
+.palette-item:crossed .palette-cross {
+    visibility: visible;
+}
+
+/* under the colors, once the cheat found none to cross out */
+.palette-note {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -c-text;
+    -fx-padding: 6 0 0 8;
+}
+
+/* ---------------------------------------------------------------- board and rows */
+
+.board {
+    -fx-background-color: -c-panel;
+    -fx-background-radius: 20;
+    -fx-border-color: -c-panel-border;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 20;
+    -fx-padding: 16 20 16 20;
+}
+
+.row {
+    -fx-background-radius: 14;
+}
+
+.row-future {
+    -fx-opacity: 0.55;
+}
+
+.row-active {
+    -fx-background-color: -c-accent, -c-row-active;
+    -fx-background-insets: 0, 2.5;
+    -fx-background-radius: 14, 12;
+}
+
+.row-won {
+    -fx-background-color: -c-good, -c-row-won;
+    -fx-background-insets: 0, 2.5;
+    -fx-background-radius: 14, 12;
+}
+
+.row-number {
+    -fx-font-size: 24px;
+    -fx-text-fill: -c-text-dim;
+}
+
+.row-active > .row-number {
+    -fx-text-fill: -c-accent;
+    -fx-font-weight: bold;
+}
+
+.row-won > .row-number {
+    -fx-text-fill: -c-good;
+    -fx-font-weight: bold;
+}
+
+/* ---------------------------------------------------------------- pegs */
+
+.peg-body {
+    -fx-stroke: rgba(0, 0, 0, 0.32);
+    -fx-stroke-width: 1.5;
+}
+
+.peg-hole {
+    -fx-fill: -c-hole;
+    -fx-stroke: -c-hole-edge;
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.35), 9, 0, 0, 2);
+}
+
+.peg-color, .peg-hidden {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 5, 0, 0, 2);
+}
+
+.peg-hidden {
+    -fx-fill: -c-hidden;
+}
+
+/* the peg colors, the same in both themes (names and order: PegColors) */
+.peg-red {
+    -fx-fill: #e5393b;
+}
+
+.peg-orange {
+    -fx-fill: #ff8a1c;
+}
+
+.peg-yellow {
+    -fx-fill: #ffd60a;
+}
+
+.peg-green {
+    -fx-fill: #2fa84f;
+}
+
+.peg-cyan {
+    -fx-fill: #2cc5ea;
+}
+
+.peg-blue {
+    -fx-fill: #2f5fe6;
+}
+
+.peg-purple {
+    -fx-fill: #8f45d8;
+}
+
+.peg-pink {
+    -fx-fill: #ff80bd;
+}
+
+.peg-brown {
+    -fx-fill: #8a5a35;
+}
+
+.peg-white {
+    -fx-fill: #f8f8f8;
+}
+
+/* the light spot that makes a peg look round */
+.peg-shine {
+    -fx-fill: radial-gradient(center 36% 30%, radius 62%, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* the "?" of a hidden peg */
+.peg-mark {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffffff;
+}
+
+/* the ring around the selected spot of the active row */
+.peg-ring {
+    -fx-fill: transparent;
+    -fx-stroke: -c-accent;
+    -fx-stroke-width: 3.5;
+    visibility: hidden;
+}
+
+.peg:selected > .peg-ring {
+    visibility: visible;
+}
+
+/* the padlock of a pinned spot of the active row (never the selected spot), or of a peg of the code that a cheat
+   revealed: white with a dark edge, so it shows on every peg color and on an empty hole, the same in both themes */
+.peg-lock {
+    -fx-fill: #ffffff;
+    -fx-stroke: rgba(0, 0, 0, 0.6);
+    -fx-stroke-width: 1.5;
+    -fx-stroke-line-join: round;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 3, 0, 0, 1);
+    visibility: hidden;
+}
+
+.peg:locked > .peg-lock {
+    visibility: visible;
+}
+
+.peg:clickable {
+    -fx-cursor: hand;
+}
+
+.peg:clickable:hover > .peg-body {
+    -fx-effect: dropshadow(gaussian, -c-accent, 14, 0.35, 0, 0);
+}
+
+/* ---------------------------------------------------------------- confetti (a win; its colors are the peg colors) */
+
+.confetti-piece {
+    -fx-arc-width: 3;
+    -fx-arc-height: 3;
+    -fx-stroke: rgba(0, 0, 0, 0.18);
+    -fx-stroke-width: 1;
+}
+
+/* ---------------------------------------------------------------- clues */
+
+.clue-check {
+    -fx-fill: transparent;
+    -fx-stroke-width: 3.4;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    visibility: hidden;
+}
+
+.clue-exact > .clue-dot {
+    -fx-fill: -c-good;
+}
+
+.clue-exact > .clue-check {
+    -fx-stroke: #ffffff;
+    visibility: visible;
+}
+
+.clue-misplaced > .clue-dot {
+    -fx-fill: -c-warn;
+}
+
+.clue-misplaced > .clue-check {
+    -fx-stroke: #4a3b00;
+    visibility: visible;
+}
+
+.clue-miss > .clue-dot {
+    -fx-fill: transparent;
+    -fx-stroke: -c-miss;
+    -fx-stroke-width: 2.5;
+}
+
+.clue-pending > .clue-dot {
+    -fx-fill: transparent;
+    -fx-stroke: -c-pending;
+    -fx-stroke-width: 2;
+}
+
+/* ---------------------------------------------------------------- menu */
+
+.menu-title {
+    -fx-font-size: 50px;
+    -fx-font-weight: bold;
+}
+
+.result-won {
+    -fx-text-fill: -c-good;
+}
+
+.result-lost {
+    -fx-text-fill: -c-danger;
+}
+
+.result-revealed {
+    -fx-text-fill: -c-text;
+}
+
+.menu-subtitle {
+    -fx-font-size: 26px;
+    -fx-text-fill: -c-text-dim;
+}
+
+.form-label {
+    -fx-font-size: 26px;
+}
+
+.menu-warning {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -c-danger;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+.version-text {
+    -fx-font-size: 18px;
+    -fx-text-fill: -c-text-dim;
+}
+
+.stepper-button {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-background-radius: 28, 26.5;
+}
+
+/* the outer buttons that step further ("-5", "+5") */
+.stepper-big {
+    -fx-font-size: 22px;
+}
+
+.stepper-value {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+}
+
+/* ---------------------------------------------------------------- how to play */
+
+.help-text {
+    -fx-padding: 0 18 12 2;
+}
+
+.help-heading {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-padding: 14 0 2 0;
+}
+
+.help-body {
+    -fx-font-size: 24px;
+}
+
+.help-key {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
